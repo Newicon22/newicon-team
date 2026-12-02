@@ -4,6 +4,13 @@
 - **CRM**: newicon.it/crm, con dati sul server (WordPress + `crm/api.php`), più utenti (amministratore + commerciali, tra cui Marco), stati cliente (Attivo, Da contattare, In trattativa, Dormiente, Perso), data del contatto, "da ricontattare", ultima fattura.
 - **Voci e avatar**: Azure AI Speech (TTS, STT, avatar in tempo reale, Photo Avatar in anteprima). Per l'avatar serve una regione supportata (es. West Europe).
 
+## Cosa c'è sul server (verificato il 02/12/2026, in sola lettura)
+- `www/crm/`: `api.php` (~30 KB), `index.html`, cartella `dati/` (protetta) e `.htaccess`.
+- `api.php` gestisce già utenti e ruoli (`need_admin`), login, invio mail (`send_mail`) e **promemoria automatici via cron** (`run_promemoria`, `cron_key`).
+- Azioni esistenti: stato, setup, login, logout, password, dati, salva, li_azienda, storico_elimina, visto, mail_prova, promemoria_ora, elimina, importa, utente_salva, utente_elimina.
+- `www/quiz/` = gioco famiglia (dovrebbe contenere la configurazione Azure).
+- ⚠️ Hosting quasi pieno: liberi ~12 MB su ~1 GB. Video e immagini degli avatar non vanno sul sito.
+
 ## Architettura
 1. **Utente CRM dedicato "Direttore AI"** con un token API, in sola lettura all'inizio. Poi scrittura limitata: note, data del prossimo contatto, appuntamenti.
 2. **Pagina "Chiama il direttore"** (newicon.it, area riservata): volto Azure, voce italiana, microfono e chat scritta.
