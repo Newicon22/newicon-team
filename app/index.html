@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>New Icon · Team</title>
+<style>
+:root{--bg:#0f1416;--card:#182024;--line:#2a363b;--ink:#e8eef0;--muted:#8fa1a7;--acc:#2fb6a4;--red:#e0605a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100dvh}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px}
+header h1{font-size:20px;margin:0}
+header small{color:var(--muted)}
+main{max-width:980px;margin:0 auto;padding:20px}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.p h2{margin:0;font-size:18px}
+.p .ruolo{color:var(--muted);font-size:14px}
+.ai{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;padding:2px 7px;border-radius:99px;background:#2fb6a422;color:var(--acc);border:1px solid #2fb6a466}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--acc);color:#04211d}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.red{background:var(--red);color:#fff}
+.face{width:100%;aspect-ratio:1;border-radius:12px;background:#22303a;overflow:hidden;position:relative}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.mouth{position:absolute;left:50%;top:72%;width:18%;height:2%;transform:translate(-50%,-50%);background:#3a1414;border-radius:50%;opacity:.0;transition:height .06s,opacity .15s}
+.talking .mouth{opacity:.55}
+#call{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+@media(max-width:760px){#call{grid-template-columns:1fr}}
+.log{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;height:52dvh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.m{padding:8px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap}
+.m.me{align-self:flex-end;background:#2fb6a433}
+.m.lui{align-self:flex-start;background:#26323a}
+.m.sys{align-self:center;color:var(--muted);font-size:13px}
+form{display:flex;gap:8px;margin-top:10px}
+input{flex:1;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#stato{color:var(--muted);font-size:14px;min-height:1.4em}
+</style>
+<script src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
+</head>
+<body>
+<header><h1>New Icon · Team</h1><small>assistenti AI per uso interno</small></header>
+<main>
+  <section id="scelta" class="team"></section>
+
+  <section id="call">
+    <div>
+      <div class="face" id="face"><img id="faceImg" alt=""><div class="mouth" id="mouth"></div></div>
+      <p><strong id="nome"></strong> <span class="ai">AI</span><br><span class="ruolo" id="ruolo"></span></p>
+      <div class="bar">
+        <button id="mic">🎙️ Parla</button>
+        <button class="ghost" id="muto">🔈 Voce attiva</button>
+        <button class="red" id="chiudi">Chiudi chiamata</button>
+      </div>
+      <p id="stato"></p>
+    </div>
+    <div>
+      <div class="log" id="log"></div>
+      <form id="f"><input id="txt" placeholder="Scrivi qui…" autocomplete="off"><button>Invia</button></form>
+    </div>
+  </section>
+</main>
+
+<script>
+const TEAM = {
+  direttore: {nome:"Riccardo Ferri", ruolo:"Direttore commerciale", voce:"it-IT-DiegoNeural", img:"volti/riccardo.jpg"},
+  amministrativo: {nome:"Elena Marchi", ruolo:"Amministrazione", voce:"it-IT-ElsaNeural", img:"volti/elena.jpg"},
+  social: {nome:"Giulia Rinaldi", ruolo:"Social media manager", voce:"it-IT-IsabellaNeural", img:"volti/giulia.jpg"}
+};
+const $ = s => document.querySelector(s);
+let chi = null, storia = [], voce = true, synth = null, speechCfg = null;
+
+function iniziali(n){return n.split(" ").map(x=>x[0]).join("")}
+function placeholder(n){
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#22303a'/><circle cx='50' cy='40' r='18' fill='#3b4b55'/><rect x='22' y='62' width='56' height='40' rx='20' fill='#3b4b55'/><text x='50' y='46' font-size='14' text-anchor='middle' fill='#e8eef0' font-family='sans-serif'>${iniziali(n)}</text></svg>`;
+  return "data:image/svg+xml;utf8,"+encodeURIComponent(svg);
+}
+
+$("#scelta").innerHTML = Object.entries(TEAM).map(([k,p])=>`
+  <div class="p">
+    <div class="face"><img src="${p.img}" onerror="this.src=placeholder('${p.nome}')" alt=""></div>
+    <h2>${p.nome} <span class="ai">AI</span></h2>
+    <div class="ruolo">${p.ruolo}</div>
+    <button data-k="${k}">📞 Chiama</button>
+  </div>`).join("");
+$("#scelta").addEventListener("click",e=>{const k=e.target.dataset?.k; if(k) apri(k)});
+
+function msg(t,cl){const d=document.createElement("div");d.className="m "+cl;d.textContent=t;$("#log").append(d);$("#log").scrollTop=1e9}
+
+async function speech(){
+  if(speechCfg && speechCfg.scade>Date.now()) return speechCfg.cfg;
+  const r = await fetch("/api/token"); if(!r.ok) throw new Error("token voce non disponibile");
+  const {token,region} = await r.json();
+  const cfg = SpeechSDK.SpeechConfig.fromAuthorizationToken(token, region);
+  cfg.speechRecognitionLanguage = "it-IT";
+  speechCfg = {cfg, scade: Date.now()+8*60*1000};
+  return cfg;
+}
+
+async function parla(testo){
+  if(!voce) return;
+  const cfg = await speech();
+  cfg.speechSynthesisVoiceName = TEAM[chi].voce;
+  synth = new SpeechSDK.SpeechSynthesizer(cfg, SpeechSDK.AudioConfig.fromDefaultSpeakerOutput());
+  const face=$("#face"), mouth=$("#mouth");
+  const timers=[];
+  synth.visemeReceived = (s,e)=>{
+    const at = e.audioOffset/10000; // ms
+    timers.push(setTimeout(()=>{const open=e.visemeId===0?2:Math.min(9,2+(e.visemeId%7)*1.2); mouth.style.height=open+"%"}, at));
+  };
+  face.classList.add("talking");
+  await new Promise(res=>synth.speakTextAsync(testo, r=>{
+    const durata = (r.audioDuration||0)/10000;
+    setTimeout(()=>{face.classList.remove("talking");mouth.style.height="2%";synth.close();res()}, durata+200);
+  }, err=>{face.classList.remove("talking");synth.close();res()}));
+}
+
+async function invia(testo){
+  if(!testo.trim()) return;
+  msg(testo,"me"); storia.push({role:"user",content:testo});
+  $("#stato").textContent = TEAM[chi].nome+" sta pensando…";
+  try{
+    const r = await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({persona:chi,messaggi:storia})});
+    const j = await r.json(); if(!r.ok) throw new Error(j.errore||"errore");
+    storia.push({role:"assistant",content:j.risposta});
+    msg(j.risposta,"lui");
+    if(j.azioni?.length) msg("✔ "+j.azioni.join(" · "),"sys");
+    $("#stato").textContent="";
+    await parla(j.risposta);
+  }catch(e){$("#stato").textContent="Problema: "+e.message}
+}
+
+async function ascolta(){
+  const cfg = await speech();
+  const rec = new SpeechSDK.SpeechRecognizer(cfg, SpeechSDK.AudioConfig.fromDefaultMicrophoneInput());
+  $("#stato").textContent="Ti ascolto…";
+  rec.recognizeOnceAsync(r=>{rec.close(); $("#stato").textContent=""; if(r.text) invia(r.text)}, e=>{rec.close();$("#stato").textContent="Microfono non disponibile"});
+}
+
+function apri(k){
+  chi=k; storia=[]; $("#log").innerHTML="";
+  const p=TEAM[k];
+  $("#faceImg").src=p.img; $("#faceImg").onerror=()=>{$("#faceImg").src=placeholder(p.nome)};
+  $("#nome").textContent=p.nome; $("#ruolo").textContent=p.ruolo;
+  $("#scelta").style.display="none"; $("#call").style.display="grid";
+  msg("Chiamata con "+p.nome+" (assistente AI)","sys");
+  invia("Ciao, iniziamo.");
+}
+$("#chiudi").onclick=()=>{try{synth&&synth.close()}catch(_){} chi=null;$("#call").style.display="none";$("#scelta").style.display="grid"};
+$("#mic").onclick=()=>ascolta().catch(e=>$("#stato").textContent=e.message);
+$("#muto").onclick=()=>{voce=!voce;$("#muto").textContent=voce?"🔈 Voce attiva":"🔇 Solo chat"};
+$("#f").onsubmit=e=>{e.preventDefault();const t=$("#txt").value;$("#txt").value="";invia(t)};
+</script>
+</body>
+</html>

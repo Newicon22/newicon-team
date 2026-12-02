@@ -22,6 +22,34 @@ Ogni membro del team è un assistente AI con volto fotorealistico generato (non 
 - `crm/` – collegamento al CRM (Radar Contatti → Google Sheet condiviso)
 - `report/` – modelli dei report per Marco e per il titolare
 
+## Come è fatto (prototipo v0.1)
+
+- `app/` – pagina della chiamata: scegli il personaggio, parli col microfono o scrivi in chat, lui risponde con la voce Azure e la bocca si muove (visemi Azure sul volto fisso).
+- `api/` – Azure Functions:
+  - `/api/token`: token vocale temporaneo (la chiave Azure resta sul server);
+  - `/api/chat`: risposta del personaggio; per il direttore legge il CRM e può salvare note e date di ricontatto.
+  - `api/src/crm.js`: permette SOLO `login`, `dati`, `salva`. Nient'altro.
+- `agenti/*.md` → `node scripts/genera-persone.js` → `api/src/persone.json`
+- Accesso: solo utenti con ruolo `team` su Azure Static Web Apps.
+
+### Impostazioni da mettere su Azure (Static Web App → Variabili d'ambiente)
+Mai nei file del repo.
+
+| Nome | Cosa |
+|---|---|
+| `SPEECH_KEY` | chiave della risorsa `quiz-voce-newicon` |
+| `SPEECH_REGION` | `swedencentral` |
+| `ANTHROPIC_API_KEY` | chiave API con credito prepagato (tetto di spesa) |
+| `CRM_UTENTE` | `direttore` |
+| `CRM_PASSWORD` | password dell'utente DirettoreAi del CRM |
+
+### Da fare
+- [ ] Volti AI dei tre personaggi in `app/volti/` (riccardo.jpg, elena.jpg, giulia.jpg)
+- [ ] Creare la Static Web App (piano Free) collegata al repo, cartella app `app`, api `api`
+- [ ] Invitare Guido e Marco con ruolo `team`
+- [ ] Primo test del direttore sul CRM
+- [ ] Report giornaliero a Marco e report al titolare (attività programmate)
+
 ## Regole
 
 - Repo privato: niente chiavi API o password nei file. Le chiavi stanno solo nella configurazione del servizio.
